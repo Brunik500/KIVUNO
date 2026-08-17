@@ -1,0 +1,5 @@
+import {Pressable,StyleSheet,Text,type PressableProps} from 'react-native';
+import {colors,radius,spacing,typography} from '@/theme/tokens';
+type Props=PressableProps&{label:string;variant?:'primary'|'secondary'|'reward'};
+export function KButton({label,variant='primary',style,...props}:Props){return <Pressable accessibilityRole='button' style={({pressed})=>[styles.base,styles[variant],pressed&&styles.pressed,typeof style==='function'?style({pressed}):style]} {...props}><Text style={[styles.label,variant==='reward'&&styles.rewardLabel]}>{label}</Text></Pressable>}
+const styles=StyleSheet.create({base:{minHeight:56,borderRadius:radius.button,alignItems:'center',justifyContent:'center',paddingHorizontal:spacing.md},primary:{backgroundColor:colors.actionBlue},secondary:{backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border},reward:{backgroundColor:colors.yellow},label:{color:'#fff',fontSize:typography.body,fontWeight:'800'},rewardLabel:{color:colors.navy},pressed:{opacity:.9,transform:[{scale:.99}]}});

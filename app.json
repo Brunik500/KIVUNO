@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "KIVUNO",
+    "slug": "kivuno-app",
+    "scheme": "kivuno",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-router"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kivuno.app"
+    },
+    "android": {
+      "package": "com.kivuno.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

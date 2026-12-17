@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { KButton } from '@/components/ui/KButton';
 import { challengeCatalog } from '@/lib/challenges';
-import { completeChallenge } from '@/lib/progress';
+import { completeChallenge, completeDailyChallenge } from '@/lib/progress';
+import { getLocalDateString } from '@/lib/streak';
 import { loadChildState } from '@/lib/storage';
 import { colors, spacing } from '@/theme/tokens';
 
@@ -62,8 +63,9 @@ function getNeedWantReflection(need: string | null, want: string | null) {
 }
 
 export default function ChallengeScreen() {
-  const { challenge } = useLocalSearchParams<{ challenge: string }>();
+  const { challenge, daily } = useLocalSearchParams<{ challenge: string; daily?: string }>();
   const challengeId = Array.isArray(challenge) ? challenge[0] : challenge;
+  const isDaily = daily === 'true';
   const item = challengeCatalog.find((entry) => entry.id === challengeId);
   const [step, setStep] = useState(1);
   const [firstAnswer, setFirstAnswer] = useState<string | null>(null);
@@ -80,10 +82,18 @@ export default function ChallengeScreen() {
     setReward(null);
     setAlreadyCompleted(false);
     loadChildState().then((child) => {
-      if (active) setAlreadyCompleted(Boolean(challengeId && child?.completedChallenges.includes(challengeId)));
+      if (active) {
+        setAlreadyCompleted(Boolean(
+          isDaily
+            ? child?.dailyChallengeCompletions?.some(
+                (completion) => completion.date === getLocalDateString()
+              )
+            : challengeId && child?.completedChallenges.includes(challengeId)
+        ));
+      }
     });
     return () => { active = false; };
-  }, [challengeId]);
+  }, [challengeId, isDaily]);
 
   if (!item) return <SafeAreaView style={styles.result}><Text style={styles.title}>Reto no encontrado</Text><KButton label="Volver" onPress={() => router.back()} /></SafeAreaView>;
 
@@ -100,7 +110,9 @@ export default function ChallengeScreen() {
     if (saving) return;
     setSaving(true);
     try {
-      const result = await completeChallenge(item.id);
+      const result = isDaily
+        ? await completeDailyChallenge(item.id)
+        : await completeChallenge(item.id);
       setAlreadyCompleted(true);
       setReward({ challengeId: item.id, isNew: result.isNew });
     } catch (error) {
@@ -113,7 +125,7 @@ export default function ChallengeScreen() {
   if (currentReward) return <SafeAreaView style={styles.screen}><ScrollView contentContainerStyle={styles.result}>
     <Text style={styles.emoji}>⚡</Text><Text style={styles.title}>¡Reto completado!</Text>
     <View style={styles.learningCard}><Text style={styles.learningTitle}>Lo que descubriste</Text><Text style={styles.body}>{reflection}</Text></View>
-    <Text style={styles.rewardText}>{currentReward.isNew ? `+${item.xp} XP` : 'Ya habías completado este reto. Puedes repetirlo para practicar.'}</Text>
+    <Text style={styles.rewardText}>{currentReward.isNew ? `+${item.xp} XP` : isDaily ? 'Ya completaste el desafío diario hoy.' : 'Ya habías completado este reto. Puedes repetirlo para practicar.'}</Text>
     <KButton label="Volver a Retos" onPress={() => router.back()} />
   </ScrollView></SafeAreaView>;
 
@@ -126,7 +138,7 @@ export default function ChallengeScreen() {
   return <SafeAreaView style={styles.screen}><ScrollView contentContainerStyle={styles.content}>
     <Text style={styles.kicker}>RETO KIVUNO</Text><Text style={styles.title}>{item.title}</Text>
     <Text style={styles.step}>Paso {step} de 3</Text>
-    {alreadyCompleted && <View style={styles.completedBanner}><Text style={styles.completedText}>Ya completaste este reto · puedes repetirlo para practicar</Text></View>}
+    {alreadyCompleted && <View style={styles.completedBanner}><Text style={styles.completedText}>{isDaily ? 'Desafío diario completado hoy · puedes repetirlo para practicar' : 'Ya completaste este reto · puedes repetirlo para practicar'}</Text></View>}
 
     {step === 1 && <>
       <View style={styles.scene}><Text style={styles.sceneLabel}>QUÉ TIENES QUE HACER</Text><Text style={styles.sceneText}>{instruction}</Text></View>

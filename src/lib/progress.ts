@@ -3,9 +3,9 @@ import {
   loadChildState,
   saveChildState,
 } from '@/lib/storage';
-import { challengeCatalog, ChallengeId } from '@/lib/challenges';
+import { challengeCatalog, ChallengeId, getDailyChallenge } from '@/lib/challenges';
 import { lessonCatalog } from '@/lib/lessons';
-import { registerActivity } from '@/lib/streak';
+import { getLocalDateString, registerActivity } from '@/lib/streak';
 
 export const XP_PER_LEVEL = 100;
 
@@ -76,4 +76,43 @@ export function completeChallenge(id: ChallengeId) {
   }
 
   return complete('challenge', id, challenge.xp);
+}
+
+export function completeDailyChallenge(id: ChallengeId, date = new Date()) {
+  return enqueue(async () => {
+    const state = await loadChildState();
+
+    if (!state || !state.onboardingCompleted) {
+      throw new Error('No existe un perfil KIVUNO activo.');
+    }
+
+    const challenge = getDailyChallenge(state.level, date);
+    if (challenge.id !== id) {
+      throw new Error('El reto no corresponde al desafío diario actual.');
+    }
+
+    const dateString = getLocalDateString(date);
+    const dailyCompletions = state.dailyChallengeCompletions ?? [];
+    if (dailyCompletions.some((completion) => completion.date === dateString)) {
+      return { state, isNew: false };
+    }
+
+    const streakUpdate = registerActivity(state, date);
+    const completedChallenges = state.completedChallenges.includes(id)
+      ? state.completedChallenges
+      : [...state.completedChallenges, id];
+    const updated: KivunoChildState = {
+      ...state,
+      ...streakUpdate,
+      xp: state.xp + Math.max(0, challenge.xp),
+      completedChallenges,
+      dailyChallengeCompletions: [
+        ...dailyCompletions,
+        { date: dateString, challengeId: id },
+      ],
+    };
+
+    await saveChildState(updated);
+    return { state: updated, isNew: true };
+  });
 }

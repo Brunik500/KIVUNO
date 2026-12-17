@@ -35,6 +35,10 @@ export type KivunoChildState = {
 
   completedLessons: string[];
   completedChallenges: string[];
+  dailyChallengeCompletions?: Array<{
+    date: string;
+    challengeId: string;
+  }>;
 
   /**
    * Dinero disponible, fuera del ahorro.
@@ -130,6 +134,26 @@ export async function loadChildState():
             )
           : []
       ),
+      dailyChallengeCompletions: Array.isArray(saved.dailyChallengeCompletions)
+        ? saved.dailyChallengeCompletions.reduce<NonNullable<KivunoChildState['dailyChallengeCompletions']>>(
+            (completions, entry) => {
+              if (
+                entry &&
+                typeof entry === 'object' &&
+                /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+                typeof entry.challengeId === 'string' &&
+                !completions.some((item) => item.date === entry.date)
+              ) {
+                completions.push({
+                  date: entry.date,
+                  challengeId: migrateChallengeIds([entry.challengeId])[0],
+                });
+              }
+              return completions;
+            },
+            []
+          )
+        : [],
       kivunos: Math.max(0, Number(saved.kivunos) || 0),
       savings: Math.max(0, Number(saved.savings) || 0),
       onboardingCompleted:

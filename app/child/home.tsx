@@ -6,7 +6,7 @@ import { DailyChallengeCard, GoalCard, LearningCard, ProgressCard, QuickActions,
 import { stageByLevel } from '@/lib/age';
 import { getDailyChallenge } from '@/lib/challenges';
 import { XP_PER_LEVEL } from '@/lib/progress';
-import { calculateEffectiveStreak } from '@/lib/streak';
+import { calculateEffectiveStreak, getLocalDateString } from '@/lib/streak';
 import { KivunoChildState, loadChildState } from '@/lib/storage';
 import { getNextUnlockedLesson } from '@/lib/unlocks';
 import { colors, spacing } from '@/theme/tokens';
@@ -59,6 +59,9 @@ export default function ChildHome() {
   const xpInLevel = child.xp % xpPerLevel;
   const streak = calculateEffectiveStreak(child.currentStreak, child.lastActivityDate);
   const dailyChallenge = getDailyChallenge(child.level);
+  const dailyChallengeCompleted = (child.dailyChallengeCompletions ?? []).some(
+    (completion) => completion.date === getLocalDateString()
+  );
   const nextLesson = getNextUnlockedLesson(child.level, child.completedLessons);
   const nextLearningItem = nextLesson
     ? { id: nextLesson.id, eyebrow: 'LECCIÓN', title: nextLesson.title, progress: 0 }
@@ -87,7 +90,7 @@ export default function ChildHome() {
       <QuickActions actions={quickActions} />
 
       <SectionTitle>Para hoy</SectionTitle>
-      <DailyChallengeCard title={dailyChallenge.title} text={dailyChallenge.text} rewardXp={dailyChallenge.xp} completed={false} onPress={() => router.push({ pathname: '/child/challenge/[challenge]', params: { challenge: dailyChallenge.id } })} />
+      <DailyChallengeCard title={dailyChallenge.title} text={dailyChallenge.text} rewardXp={dailyChallenge.xp} completed={dailyChallengeCompleted} onPress={() => router.push({ pathname: '/child/challenge/[challenge]', params: { challenge: dailyChallenge.id, daily: 'true' } })} />
 
       <SectionTitle>Continuar aprendiendo</SectionTitle>
       {nextLearningItem && <LearningCard item={nextLearningItem} onPress={() => router.push({ pathname: '/child/lesson/[lesson]', params: { lesson: nextLearningItem.id } })} />}

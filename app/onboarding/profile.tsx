@@ -1,13 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  SafeAreaView,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { KButton } from '@/components/ui/KButton';
 import { colors, spacing, typography } from '@/theme/tokens';
@@ -15,20 +21,47 @@ import { colors, spacing, typography } from '@/theme/tokens';
 export default function ProfileScreen() {
   const [alias, setAlias] = useState('');
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const inputFocusedRef = useRef(false);
 
   const canContinue = alias.trim().length >= 2;
 
+  useEffect(() => {
+    const subscription = Keyboard.addListener(
+      'keyboardDidShow',
+      () => {
+        if (inputFocusedRef.current) {
+          scrollRef.current?.scrollToEnd({ animated: true });
+        }
+      }
+    );
+
+    return () => subscription.remove();
+  }, []);
+
   return (
-    <SafeAreaView style={styles.screen}>
-      <View
-        style={[
-          styles.content,
-          {
-            paddingBottom: insets.bottom + 28,
-          },
-        ]}
+    <SafeAreaView
+      style={styles.screen}
+      edges={['top', 'left', 'right']}
+    >
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoiding}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.logoRow}>
+        <ScrollView
+          ref={scrollRef}
+          style={styles.scroll}
+          contentContainerStyle={[
+            styles.content,
+            {
+              paddingBottom: insets.bottom + 28,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.logoRow}>
           <View style={styles.coin}>
             <Text style={styles.coinText}>K</Text>
           </View>
@@ -69,6 +102,12 @@ export default function ProfileScreen() {
           autoCapitalize="words"
           maxLength={24}
           style={styles.input}
+          onFocus={() => {
+            inputFocusedRef.current = true;
+          }}
+          onBlur={() => {
+            inputFocusedRef.current = false;
+          }}
         />
 
         <Text style={styles.helper}>
@@ -90,7 +129,8 @@ export default function ProfileScreen() {
             })
           }
         />
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -101,8 +141,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
 
-  content: {
+  keyboardAvoiding: {
     flex: 1,
+  },
+
+  scroll: {
+    flex: 1,
+  },
+
+  content: {
+    flexGrow: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
   },

@@ -1,12 +1,15 @@
 import {
   Pressable,
-  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { colors, spacing, typography } from '@/theme/tokens';
 
@@ -31,14 +34,19 @@ export default function AgeScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View
-        style={[
+    <SafeAreaView
+      style={styles.screen}
+      edges={['top', 'left', 'right']}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
           styles.content,
           {
             paddingBottom: insets.bottom + 28,
           },
         ]}
+        showsVerticalScrollIndicator={false}
       >
         <Text style={styles.step}>PASO 2 DE 5</Text>
 
@@ -94,7 +102,7 @@ export default function AgeScreen() {
             </Text>
           </View>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -105,8 +113,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
 
-  content: {
+  scroll: {
     flex: 1,
+  },
+
+  content: {
+    flexGrow: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xl,
     justifyContent: 'center',

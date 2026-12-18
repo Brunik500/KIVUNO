@@ -1,11 +1,14 @@
 import {
-  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 
 import { KButton } from '@/components/ui/KButton';
 import { getLevelForAge } from '@/lib/age';
@@ -48,14 +51,19 @@ export default function LevelScreen() {
   const data = levelData[level];
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View
-        style={[
+    <SafeAreaView
+      style={styles.screen}
+      edges={['top', 'left', 'right']}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
           styles.content,
           {
             paddingBottom: insets.bottom + 28,
           },
         ]}
+        showsVerticalScrollIndicator={false}
       >
         <Text style={styles.step}>PASO 3 DE 5</Text>
 
@@ -112,7 +120,7 @@ export default function LevelScreen() {
             })
           }
         />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -123,8 +131,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
 
-  content: {
+  scroll: {
     flex: 1,
+  },
+
+  content: {
+    flexGrow: 1,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xl,
   },

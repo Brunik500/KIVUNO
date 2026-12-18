@@ -7,3 +7,7 @@ dist
 web-build
 *.log
 .DS_Store
+
+# Expo generated native projects
+/android/
+/ios/

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -62,12 +63,13 @@ export default function ProfileScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.logoRow}>
-          <View style={styles.coin}>
-            <Text style={styles.coinText}>K</Text>
+            <Image
+              source={require('../../assets/branding/splash-icon.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+              accessibilityLabel="KIVUNO"
+            />
           </View>
-
-          <Text style={styles.logo}>KIVUNO</Text>
-        </View>
 
         <View style={styles.progressRow}>
           <View style={[styles.step, styles.activeStep]}>
@@ -156,35 +158,14 @@ const styles = StyleSheet.create({
   },
 
   logoRow: {
-    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
     marginTop: spacing.sm,
   },
 
-  coin: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: colors.yellow,
-    borderWidth: 3,
-    borderColor: '#F0AA00',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  coinText: {
-    color: colors.navy,
-    fontSize: 24,
-    fontWeight: '900',
-  },
-
-  logo: {
-    color: colors.navy,
-    fontSize: 28,
-    fontWeight: '900',
-    letterSpacing: 1,
+  logoImage: {
+    width: 156,
+    height: 112,
   },
 
   progressRow: {

@@ -1,6 +1,5 @@
 import {
   Alert,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,7 +12,7 @@ import {
   useLocalSearchParams,
 } from 'expo-router';
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KButton } from '@/components/ui/KButton';
 
@@ -247,6 +246,7 @@ export default function FirstConsequenceScreen() {
   return (
     <SafeAreaView
       style={styles.screen}
+      edges={['top', 'left', 'right']}
     >
       <ScrollView
         style={styles.scroll}

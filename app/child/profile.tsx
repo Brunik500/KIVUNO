@@ -3,12 +3,12 @@ import { useFocusEffect } from 'expo-router';
 
 import {
   ActivityIndicator,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
 
@@ -70,6 +70,7 @@ export default function ProfileScreen() {
     return (
       <SafeAreaView
         style={styles.loading}
+        edges={['top', 'left', 'right']}
       >
         <ActivityIndicator
           size="large"
@@ -102,6 +103,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView
       style={styles.screen}
+      edges={['top', 'left', 'right']}
     >
       <ScrollView
         contentContainerStyle={
@@ -179,7 +181,7 @@ export default function ProfileScreen() {
           <Text style={styles.pathText}>{levelDescription}</Text>
           <View style={styles.pathSummary}>
             <View style={styles.pathMetric}><Text style={styles.pathMetricLabel}>Aprender</Text><Text style={styles.pathMetricValue}>{lessonProgress.completedCount}/{lessonProgress.total}</Text></View>
-            <View style={styles.pathMetric}><Text style={styles.pathMetricLabel}>Retos</Text><Text style={styles.pathMetricValue}>{challengeProgress.completedCount}/{challengeProgress.total}</Text></View>
+            <View style={styles.pathMetric}><Text style={styles.pathMetricLabel}>Desafíos</Text><Text style={styles.pathMetricValue}>{challengeProgress.completedCount}/{challengeProgress.total}</Text></View>
           </View>
         </View>
 

@@ -24,7 +24,7 @@ export function ProgressCard({ level, xp, xpInLevel, xpPerLevel, streak, kivunos
     <View style={styles.between}><View><Text style={styles.goldEyebrow}>TU PROGRESO</Text><Text style={styles.level}>Nivel {level}</Text></View><View style={styles.xpPill}><Text style={styles.xpPillText}>{xp} XP total</Text></View></View>
     <Text style={styles.progressText}>{xpInLevel} / {xpPerLevel} XP para el siguiente nivel</Text>
     <ProgressBar value={percentage} color={colors.yellow} />
-    <View style={styles.metrics}><Metric icon="🔥" label="Racha" value={streakLabel} /><View style={styles.divider} /><Metric icon="◉" label="Kivunos" value={`${kivunos}`} /></View>
+    <View style={styles.metrics}><Metric icon="🔥" label="Racha" value={streakLabel} /><View style={styles.divider} /><Metric icon="🪙" label="Kivunos" value={`${kivunos}`} /></View>
   </View>;
 }
 
@@ -43,7 +43,7 @@ export function GoalCard({ name, current, target, completed, onPress }: { name: 
   const percentage = hasGoal ? getGoalProgress(current, target, completed) : 0;
   const isComplete = hasGoal && (completed || current >= target);
   return <Pressable accessibilityRole="button" accessibilityLabel={hasGoal ? `Ver meta ${name}. Progreso ${percentage}%${isComplete ? '. Meta completada' : ''}` : 'Crear una meta'} onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
-    <View style={styles.between}><Text style={styles.blueEyebrow}>MI META</Text><Text style={styles.link}>{hasGoal ? 'Ver meta →' : 'Crear una meta →'}</Text></View>
+    <View style={styles.between}><Text style={styles.blueEyebrow}>{completed ? 'META COMPLETADA' : 'MI META'}</Text><Text style={styles.link}>{hasGoal ? 'Ver meta →' : 'Crear una meta →'}</Text></View>
     {hasGoal ? <><Text style={styles.goalName}>{name}</Text>{isComplete && <Text style={styles.completed}>¡Meta completada!</Text>}<View style={styles.goalNumbers}><Text style={styles.goalCurrent}>{isComplete ? target : Math.min(current, target)} K</Text><Text style={styles.goalTarget}>de {target} K</Text><Text style={styles.goalPercent}>{percentage}%</Text></View><ProgressBar value={percentage} color={colors.green} /></> : <Text style={styles.empty}>Todavía no tienes una meta activa.</Text>}
   </Pressable>;
 }

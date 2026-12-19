@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { KButton } from '@/components/ui/KButton';
@@ -21,7 +22,7 @@ const exampleItems = [
   { emoji: '📚', label: 'Útiles escolares' },
 ];
 
-type Reward = { challengeId: string; isNew: boolean } | null;
+type Reward = { challengeId: string; isNew: boolean; awardedXp: number } | null;
 
 function getObservationReflection(type: string | null, effect: string | null) {
   if (effect === 'Podría causar un problema') {
@@ -72,7 +73,7 @@ export default function ChallengeScreen() {
   const [secondAnswer, setSecondAnswer] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [reward, setReward] = useState<Reward>(null);
-  const [alreadyCompleted, setAlreadyCompleted] = useState(false);
+  const [alreadyCompleted, setAlreadyCompleted] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -80,7 +81,7 @@ export default function ChallengeScreen() {
     setFirstAnswer(null);
     setSecondAnswer(null);
     setReward(null);
-    setAlreadyCompleted(false);
+    setAlreadyCompleted(null);
     loadChildState().then((child) => {
       if (active) {
         setAlreadyCompleted(Boolean(
@@ -95,7 +96,7 @@ export default function ChallengeScreen() {
     return () => { active = false; };
   }, [challengeId, isDaily]);
 
-  if (!item) return <SafeAreaView style={styles.result}><Text style={styles.title}>Reto no encontrado</Text><KButton label="Volver" onPress={() => router.back()} /></SafeAreaView>;
+  if (!item) return <SafeAreaView style={styles.result}><Text style={styles.title}>Desafío no encontrado</Text><KButton label="Volver" onPress={() => router.replace('/child/challenges')} /></SafeAreaView>;
 
   const isObserve = item.id === 'challenge-observe-decision';
   const isNeedWant = item.id === 'challenge-need-vs-want';
@@ -114,7 +115,7 @@ export default function ChallengeScreen() {
         ? await completeDailyChallenge(item.id)
         : await completeChallenge(item.id);
       setAlreadyCompleted(true);
-      setReward({ challengeId: item.id, isNew: result.isNew });
+      setReward({ challengeId: item.id, isNew: result.isNew, awardedXp: result.awardedXp });
     } catch (error) {
       console.error('Error completando reto:', error);
       Alert.alert('No pudimos guardar tu progreso', 'Inténtalo nuevamente.');
@@ -123,10 +124,10 @@ export default function ChallengeScreen() {
 
   const currentReward = reward?.challengeId === challengeId ? reward : null;
   if (currentReward) return <SafeAreaView style={styles.screen}><ScrollView contentContainerStyle={styles.result}>
-    <Text style={styles.emoji}>⚡</Text><Text style={styles.title}>¡Reto completado!</Text>
+    <Text style={styles.emoji}>⚡</Text><Text style={styles.title}>{currentReward.awardedXp > 0 ? `¡Ganaste ${currentReward.awardedXp} XP!` : '¡Buen repaso!'}</Text>
     <View style={styles.learningCard}><Text style={styles.learningTitle}>Lo que descubriste</Text><Text style={styles.body}>{reflection}</Text></View>
-    <Text style={styles.rewardText}>{currentReward.isNew ? `+${item.xp} XP` : isDaily ? 'Ya completaste el desafío diario hoy.' : 'Ya habías completado este reto. Puedes repetirlo para practicar.'}</Text>
-    <KButton label="Volver a Retos" onPress={() => router.back()} />
+    <Text style={styles.rewardText}>{currentReward.awardedXp > 0 ? 'Tu progreso quedó guardado.' : isDaily ? 'Los XP del desafío diario de hoy ya fueron obtenidos.' : 'Los XP de este desafío ya fueron obtenidos.'}</Text>
+    <KButton label="Volver a Desafíos" onPress={() => router.replace('/child/challenges')} />
   </ScrollView></SafeAreaView>;
 
   const Option = ({ value, selected, disabled, onPress }: { value: string; selected: boolean; disabled?: boolean; onPress: () => void }) => (
@@ -136,9 +137,9 @@ export default function ChallengeScreen() {
   );
 
   return <SafeAreaView style={styles.screen}><ScrollView contentContainerStyle={styles.content}>
-    <Text style={styles.kicker}>RETO KIVUNO</Text><Text style={styles.title}>{item.title}</Text>
+    <Text style={styles.kicker}>DESAFÍO KIVUNO</Text><Text style={styles.title}>{item.title}</Text>
     <Text style={styles.step}>Paso {step} de 3</Text>
-    {alreadyCompleted && <View style={styles.completedBanner}><Text style={styles.completedText}>{isDaily ? 'Desafío diario completado hoy · puedes repetirlo para practicar' : 'Ya completaste este reto · puedes repetirlo para practicar'}</Text></View>}
+    {alreadyCompleted === true && <View style={styles.completedBanner}><Text style={styles.completedText}>{isDaily ? 'Desafío diario completado hoy · puedes repetirlo para practicar' : 'Ya completaste este desafío · puedes repetirlo para practicar'}</Text></View>}
 
     {step === 1 && <>
       <View style={styles.scene}><Text style={styles.sceneLabel}>QUÉ TIENES QUE HACER</Text><Text style={styles.sceneText}>{instruction}</Text></View>
@@ -156,7 +157,7 @@ export default function ChallengeScreen() {
     {step === 3 && <>
       <View style={styles.answerCard}><Text style={styles.answerLabel}>LO QUE RESPONDISTE</Text><Text style={styles.answerText}>{firstAnswer}</Text><Text style={styles.answerText}>{secondAnswer}</Text></View>
       <View style={styles.learningCard}><Text style={styles.learningTitle}>Lo que aprendiste</Text><Text style={styles.body}>{reflection}</Text></View>
-      <KButton label={saving ? 'Guardando...' : alreadyCompleted ? 'Completar práctica' : `Completar reto · ${item.xp} XP`} disabled={saving} onPress={finish} />
+      <KButton label={saving ? 'Guardando...' : alreadyCompleted === null ? 'Comprobando progreso...' : alreadyCompleted ? 'Finalizar repaso' : `Completar desafío · ${item.xp} XP`} disabled={saving || alreadyCompleted === null} onPress={finish} />
     </>}
   </ScrollView></SafeAreaView>;
 }

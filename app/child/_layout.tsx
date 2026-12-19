@@ -119,7 +119,7 @@ export default function ChildLayout() {
       <Tabs.Screen
         name="challenges"
         options={{
-          title: 'Retos',
+          title: 'Desafíos',
           tabBarIcon: ({ focused }) => (
             <Text
               style={{
@@ -138,7 +138,7 @@ export default function ChildLayout() {
       <Tabs.Screen
         name="goals"
         options={{
-          title: 'Metas',
+          title: 'Meta',
           tabBarIcon: ({ focused }) => (
             <Text
               style={{

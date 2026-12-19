@@ -12,6 +12,7 @@ export const XP_PER_LEVEL = 100;
 export type CompletionResult = {
   state: KivunoChildState;
   isNew: boolean;
+  awardedXp: number;
 };
 
 let progressQueue: Promise<unknown> = Promise.resolve();
@@ -45,7 +46,7 @@ async function complete(
     const isNew = !completed.includes(id);
 
     if (!isNew) {
-      return { state, isNew: false };
+      return { state, isNew: false, awardedXp: 0 };
     }
 
     const streakUpdate = registerActivity(state);
@@ -58,7 +59,7 @@ async function complete(
     };
 
     await saveChildState(updated);
-    return { state: updated, isNew: true };
+    return { state: updated, isNew: true, awardedXp: Math.max(0, reward) };
   });
 }
 
@@ -94,7 +95,7 @@ export function completeDailyChallenge(id: ChallengeId, date = new Date()) {
     const dateString = getLocalDateString(date);
     const dailyCompletions = state.dailyChallengeCompletions ?? [];
     if (dailyCompletions.some((completion) => completion.date === dateString)) {
-      return { state, isNew: false };
+      return { state, isNew: false, awardedXp: 0 };
     }
 
     const streakUpdate = registerActivity(state, date);
@@ -113,6 +114,6 @@ export function completeDailyChallenge(id: ChallengeId, date = new Date()) {
     };
 
     await saveChildState(updated);
-    return { state: updated, isNew: true };
+    return { state: updated, isNew: true, awardedXp: Math.max(0, challenge.xp) };
   });
 }

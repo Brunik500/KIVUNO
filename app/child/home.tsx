@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Platform, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 
 import { DailyChallengeCard, GoalCard, LearningCard, ProgressCard, QuickActions, SectionTitle } from '@/components/home/HomeCards';
@@ -46,11 +47,11 @@ export default function ChildHome() {
   }, []));
 
   if (loading) {
-    return <SafeAreaView style={styles.center}><ActivityIndicator size="large" color={colors.actionBlue} /><Text style={styles.loadingText}>Preparando tu inicio...</Text></SafeAreaView>;
+    return <SafeAreaView style={styles.center} edges={['top', 'left', 'right']}><ActivityIndicator size="large" color={colors.actionBlue} /><Text style={styles.loadingText}>Preparando tu inicio...</Text></SafeAreaView>;
   }
 
   if (!child) {
-    return <SafeAreaView style={styles.center}><Text style={styles.emptyIcon}>🧭</Text><Text style={styles.emptyTitle}>Aún no encontramos tu perfil</Text><Text style={styles.emptyText}>Completa el onboarding para comenzar tu aventura KIVUNO.</Text></SafeAreaView>;
+    return <SafeAreaView style={styles.center} edges={['top', 'left', 'right']}><Text style={styles.emptyIcon}>🧭</Text><Text style={styles.emptyTitle}>Aún no encontramos tu perfil</Text><Text style={styles.emptyText}>Completa el onboarding para comenzar tu aventura KIVUNO.</Text></SafeAreaView>;
   }
 
   const stage = stageByLevel[child.level];
@@ -70,11 +71,11 @@ export default function ChildHome() {
   const quickActions = [
     { icon: '📘', title: 'APRENDER', description: 'Continúa una lección.', onPress: () => router.push('/child/learn') },
     { icon: '⚡', title: 'DESAFÍOS', description: 'Pon a prueba tus decisiones.', onPress: () => router.push('/child/challenges') },
-    { icon: '🎯', title: 'METAS', description: 'Mira cuánto has avanzado.', onPress: () => router.push('/child/goals') },
+    { icon: '🎯', title: 'META', description: 'Mira cuánto has avanzado.', onPress: () => router.push('/child/goals') },
     { icon: '👤', title: 'MI PERFIL', description: 'Revisa tu camino KIVUNO.', onPress: () => router.push('/child/profile') },
   ] as const;
 
-  return <SafeAreaView style={styles.screen}>
+  return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <View style={styles.headerCopy}><Text style={styles.hello}>Hola, {child.alias}</Text><Text style={styles.subtitle}>Sigamos aprendiendo y avanzando.</Text><View style={styles.stagePill}><Text style={styles.stageText}>{stage.label} · {stage.ageRange}</Text></View></View>
@@ -83,7 +84,7 @@ export default function ChildHome() {
 
       <ProgressCard level={level} xp={child.xp} xpInLevel={xpInLevel} xpPerLevel={xpPerLevel} streak={streak} kivunos={child.kivunos} />
 
-      <SectionTitle>Tu meta</SectionTitle>
+      <SectionTitle>{child.goalCompleted ? 'Última meta' : 'Tu meta'}</SectionTitle>
       <GoalCard name={child.goalName} current={goalCurrent} target={child.goalKivunos} completed={child.goalCompleted} onPress={() => router.push('/child/goals')} />
 
       <SectionTitle>¿Qué quieres hacer?</SectionTitle>

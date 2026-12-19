@@ -4,12 +4,12 @@ import { router, useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
 import { KButton } from '@/components/ui/KButton';
@@ -48,6 +48,7 @@ export default function GoalsScreen() {
     return (
       <SafeAreaView
         style={styles.loading}
+        edges={['top', 'left', 'right']}
       >
         <ActivityIndicator
           size="large"
@@ -112,6 +113,7 @@ export default function GoalsScreen() {
   return (
     <SafeAreaView
       style={styles.screen}
+      edges={['top', 'left', 'right']}
     >
       <ScrollView
         contentContainerStyle={
@@ -119,7 +121,7 @@ export default function GoalsScreen() {
         }
       >
         <Text style={styles.kicker}>
-          METAS
+          META
         </Text>
 
         <Text style={styles.title}>
@@ -162,7 +164,7 @@ export default function GoalsScreen() {
         </View>
 
         <Text style={styles.sectionTitle}>
-          Meta actual
+          {child.goalCompleted ? 'Meta completada' : 'Meta actual'}
         </Text>
 
         <View style={styles.goalCard}>

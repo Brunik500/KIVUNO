@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
 import { KButton } from '@/components/ui/KButton';
+import { completeGoalState } from '@/lib/goals';
 
 import {
   KivunoChildState,
@@ -102,7 +103,7 @@ export default function GoalsScreen() {
         { text: 'Todavía no', style: 'cancel' },
         { text: 'Sí, completar', onPress: async () => {
           setCompleting(true);
-          const updated = { ...child, savings: Math.max(0, child.savings - goalAmount), goalCompleted: true };
+          const updated = completeGoalState(child);
           try { await saveChildState(updated); setChild(updated); }
           finally { setCompleting(false); }
         } },

@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { applyProgressCompletion, getNumericLevel } from '../src/lib/progress-core.ts';
+import { createOperationQueue } from '../src/lib/operation-queue.ts';
+import { getLocalDateString, registerActivity } from '../src/lib/streak.ts';
+import { completeGoalState } from '../src/lib/goals.ts';
+import { normalizeChildState } from '../src/lib/storage-normalization.ts';
+
+const baseState = (overrides = {}) => ({
+  alias: 'Mateo', age: 8, level: 'explorador', avatar: 'robot',
+  goal: 'bike', goalName: 'Bicicleta', goalPrice: 30000, goalKivunos: 30,
+  goalCompleted: false, xp: 90, currentStreak: 1, bestStreak: 1,
+  lastActivityDate: '2026-12-20', completedLessons: [], completedChallenges: [],
+  dailyChallengeCompletions: [], kivunos: 100, savings: 30,
+  onboardingCompleted: true, ...overrides,
+});
+
+const complete = (state, input) => applyProgressCompletion(
+  state,
+  input,
+  registerActivity(state, input.date ?? new Date('2026-12-21T12:00:00')),
+);
+
+test('primera realización otorga exactamente el XP confirmado y cruza nivel', () => {
+  const result = complete(baseState(), { kind: 'lesson', id: 'lesson-a', rewardXp: 15 });
+  assert.equal(result.awardedXp, 15);
+  assert.equal(result.state.xp, 105);
+  assert.equal(result.reason, 'completed');
+  assert.equal(result.isNew, true);
+  assert.equal(getNumericLevel(result.state.xp), 2);
+});
+
+test('repetición no entrega XP', () => {
+  const state = baseState({ completedLessons: ['lesson-a'] });
+  const result = complete(state, { kind: 'lesson', id: 'lesson-a', rewardXp: 15 });
+  assert.equal(result.awardedXp, 0);
+  assert.equal(result.state, state);
+  assert.equal(result.reason, 'repeated');
+  assert.equal(result.isNew, false);
+});
+
+test('actividad nueva sin recompensa se distingue de repetición', () => {
+  const result = complete(baseState(), { kind: 'challenge', id: 'challenge-free', rewardXp: 0 });
+  assert.equal(result.awardedXp, 0);
+  assert.equal(result.isNew, true);
+  assert.equal(result.reason, 'completed-without-xp');
+});
+
+test('desafío diario repetido en la misma fecha no entrega XP', () => {
+  const date = new Date('2026-12-21T12:00:00');
+  const state = baseState({ dailyChallengeCompletions: [{ date: '2026-12-21', challengeId: 'daily-a' }] });
+  const result = complete(state, { kind: 'daily-challenge', id: 'daily-a', rewardXp: 10, date });
+  assert.equal(result.awardedXp, 0);
+  assert.equal(result.reason, 'daily-repeated');
+});
+
+test('el mismo desafío diario en otra fecha vuelve a ser elegible', () => {
+  const date = new Date('2026-12-22T12:00:00');
+  const state = baseState({ dailyChallengeCompletions: [{ date: '2026-12-21', challengeId: 'daily-a' }] });
+  const result = complete(state, { kind: 'daily-challenge', id: 'daily-a', rewardXp: 10, date });
+  assert.equal(result.awardedXp, 10);
+  assert.equal(result.state.dailyChallengeCompletions.at(-1).date, getLocalDateString(date));
+});
+
+test('la cola real serializa dos ejecuciones y solo una obtiene XP', async () => {
+  const enqueue = createOperationQueue();
+  let persisted = baseState();
+  const run = () => enqueue(async () => {
+    const snapshot = persisted;
+    await Promise.resolve();
+    const result = complete(snapshot, { kind: 'challenge', id: 'challenge-a', rewardXp: 10 });
+    persisted = result.state;
+    return result;
+  });
+  const [first, second] = await Promise.all([run(), run()]);
+  assert.deepEqual([first.awardedXp, second.awardedXp], [10, 0]);
+  assert.equal(persisted.xp, 100);
+});
+
+test('persistencia antigua se normaliza sin perder compatibilidad', () => {
+  const normalized = normalizeChildState({ ...baseState(), goalCompleted: undefined, dailyChallengeCompletions: [
+    { date: '2026-12-21', challengeId: 'daily-a' },
+    { date: '2026-12-21', challengeId: 'duplicate' },
+  ] });
+  assert.equal(normalized.goalCompleted, false);
+  assert.equal(normalized.dailyChallengeCompletions.length, 1);
+});
+
+test('racha conserva mismo día, suma al día siguiente y reinicia tras salto', () => {
+  const state = baseState({ currentStreak: 3, bestStreak: 4, lastActivityDate: '2026-12-20' });
+  assert.equal(registerActivity(state, new Date('2026-12-20T12:00:00')).currentStreak, 3);
+  assert.equal(registerActivity(state, new Date('2026-12-21T12:00:00')).currentStreak, 4);
+  assert.equal(registerActivity(state, new Date('2026-12-23T12:00:00')).currentStreak, 1);
+});
+
+test('completar una meta preserva XP', () => {
+  const state = baseState({ xp: 95, savings: 40, goalKivunos: 30 });
+  const result = completeGoalState(state);
+  assert.equal(result.xp, 95);
+  assert.equal(result.savings, 10);
+  assert.equal(result.goalCompleted, true);
+});

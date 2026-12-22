@@ -7,6 +7,7 @@ import { DailyChallengeCard, GoalCard, LearningCard, ProgressCard, QuickActions,
 import { stageByLevel } from '@/lib/age';
 import { getDailyChallenge } from '@/lib/challenges';
 import { XP_PER_LEVEL } from '@/lib/progress';
+import { getNumericLevel } from '@/lib/progress-core';
 import { calculateEffectiveStreak, getLocalDateString } from '@/lib/streak';
 import { KivunoChildState, loadChildState } from '@/lib/storage';
 import { getNextUnlockedLesson } from '@/lib/unlocks';
@@ -56,7 +57,7 @@ export default function ChildHome() {
 
   const stage = stageByLevel[child.level];
   const xpPerLevel = XP_PER_LEVEL;
-  const level = Math.floor(child.xp / xpPerLevel) + 1;
+  const level = getNumericLevel(child.xp);
   const xpInLevel = child.xp % xpPerLevel;
   const streak = calculateEffectiveStreak(child.currentStreak, child.lastActivityDate);
   const dailyChallenge = getDailyChallenge(child.level);

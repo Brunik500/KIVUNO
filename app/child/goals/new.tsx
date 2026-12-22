@@ -5,6 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { KButton } from '@/components/ui/KButton';
 import { loadChildState, saveChildState } from '@/lib/storage';
 import { colors, spacing } from '@/theme/tokens';
+import { childRoutes } from '@/navigation/routes';
 
 export default function NewGoalScreen() {
   const [name, setName] = useState('');
@@ -23,7 +24,7 @@ export default function NewGoalScreen() {
       setSaving(false);
       if (Platform.OS !== 'android') return undefined;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        router.replace('/child/goals');
+        router.replace(childRoutes.goals);
         return true;
       });
       return () => subscription.remove();
@@ -48,7 +49,7 @@ export default function NewGoalScreen() {
       const child = await loadChildState();
       if (!child?.onboardingCompleted) throw new Error('No existe un perfil activo.');
       await saveChildState({ ...child, goal: 'custom', goalName: name.trim(), goalPrice: numericPrice, goalKivunos: kivunos, goalCompleted: false });
-      router.replace('/child/goals');
+      router.replace(childRoutes.goals);
     } catch (error) {
       console.error('Error creando meta KIVUNO:', error);
       Alert.alert('No pudimos guardar la meta', 'Inténtalo nuevamente.');
@@ -58,7 +59,7 @@ export default function NewGoalScreen() {
   };
 
   return <SafeAreaView style={styles.screen}><KeyboardAvoidingView style={styles.keyboardAvoiding} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}><ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Volver a Meta" onPress={() => router.replace('/child/goals')} style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}><Text style={styles.backIcon}>←</Text><Text style={styles.backText}>Meta</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Volver a Meta" onPress={() => router.replace(childRoutes.goals)} style={({ pressed }) => [styles.backButton, pressed && styles.backPressed]}><Text style={styles.backIcon}>←</Text><Text style={styles.backText}>Meta</Text></Pressable>
     <Text style={styles.kicker}>NUEVA META</Text><Text style={styles.title}>¿Qué quieres conseguir?</Text><Text style={styles.subtitle}>Tu ahorro actual se reservará automáticamente, sin descontarse hasta que completes la meta.</Text>
     <Text style={styles.label}>Nombre de la meta</Text><TextInput value={name} onChangeText={setName} onFocus={() => { focusedInputRef.current = 'name'; requestAnimationFrame(() => scrollRef.current?.scrollTo({ y: 0, animated: true })); }} onBlur={() => { focusedInputRef.current = null; }} placeholder="Ej. Una bicicleta" placeholderTextColor={colors.textMuted} maxLength={40} style={styles.input} />
     <Text style={styles.label}>Precio aproximado</Text><View style={styles.priceRow}><Text style={styles.currency}>$</Text><TextInput value={price} onChangeText={(value) => setPrice(value.replace(/[^0-9]/g, ''))} onFocus={() => { focusedInputRef.current = 'price'; requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true })); }} onBlur={() => { focusedInputRef.current = null; }} placeholder="Ej. 40000" placeholderTextColor={colors.textMuted} keyboardType="number-pad" maxLength={9} style={styles.priceInput} /><Text style={styles.currencyCode}>CLP</Text></View>

@@ -7,7 +7,7 @@ import { DailyChallengeCard, GoalCard, LearningCard, ProgressCard, QuickActions,
 import { stageByLevel } from '@/lib/age';
 import { getDailyChallenge } from '@/lib/challenges';
 import { XP_PER_LEVEL } from '@/lib/progress';
-import { getNumericLevel } from '@/lib/progress-core';
+import { getNextLevelMessage, getNextLevelProgress } from '@/lib/progress-core';
 import { calculateEffectiveStreak, getLocalDateString } from '@/lib/streak';
 import { KivunoChildState, loadChildState } from '@/lib/storage';
 import { getNextUnlockedLesson } from '@/lib/unlocks';
@@ -57,8 +57,8 @@ export default function ChildHome() {
 
   const stage = stageByLevel[child.level];
   const xpPerLevel = XP_PER_LEVEL;
-  const level = getNumericLevel(child.xp);
-  const xpInLevel = child.xp % xpPerLevel;
+  const { level, xpInLevel } = getNextLevelProgress(child.xp);
+  const nextLevelMessage = getNextLevelMessage(child.xp);
   const streak = calculateEffectiveStreak(child.currentStreak, child.lastActivityDate);
   const dailyChallenge = getDailyChallenge(child.level);
   const dailyChallengeCompleted = (child.dailyChallengeCompletions ?? []).some(
@@ -83,7 +83,7 @@ export default function ChildHome() {
         <View style={styles.avatar} accessibilityLabel="Avatar del perfil"><Text style={styles.avatarText}>{avatarMap[child.avatar] ?? '🧭'}</Text></View>
       </View>
 
-      <ProgressCard level={level} xp={child.xp} xpInLevel={xpInLevel} xpPerLevel={xpPerLevel} streak={streak} kivunos={child.kivunos} />
+      <ProgressCard level={level} xp={child.xp} xpInLevel={xpInLevel} xpPerLevel={xpPerLevel} nextLevelMessage={nextLevelMessage} streak={streak} kivunos={child.kivunos} />
 
       <SectionTitle>{child.goalCompleted ? 'Última meta' : 'Tu meta'}</SectionTitle>
       <GoalCard name={child.goalName} current={goalCurrent} target={child.goalKivunos} completed={child.goalCompleted} onPress={() => router.push('/child/goals')} />

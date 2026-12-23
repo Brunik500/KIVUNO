@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { applyProgressCompletion, getNumericLevel } from '../src/lib/progress-core.ts';
+import { applyProgressCompletion, getNextLevelMessage, getNextLevelProgress, getNumericLevel } from '../src/lib/progress-core.ts';
 import { createOperationQueue } from '../src/lib/operation-queue.ts';
 import { getLocalDateString, registerActivity } from '../src/lib/streak.ts';
 import { completeGoalState } from '../src/lib/goals.ts';
@@ -100,4 +100,14 @@ test('completar una meta preserva XP', () => {
   assert.equal(result.xp, 95);
   assert.equal(result.savings, 10);
   assert.equal(result.goalCompleted, true);
+});
+
+test('progreso al siguiente nivel en 95, 100 y 105 XP', () => {
+  assert.deepEqual(getNextLevelProgress(95), { level: 1, xpInLevel: 95, xpRemaining: 5, nextLevel: 2 });
+  assert.deepEqual(getNextLevelProgress(100), { level: 2, xpInLevel: 0, xpRemaining: 100, nextLevel: 3 });
+  assert.deepEqual(getNextLevelProgress(105), { level: 2, xpInLevel: 5, xpRemaining: 95, nextLevel: 3 });
+  assert.equal(getNextLevelMessage(95), 'Te faltan 5 XP para el nivel 2.');
+  assert.equal(getNextLevelMessage(100), 'Te faltan 100 XP para el nivel 3.');
+  assert.equal(getNextLevelMessage(105), 'Te faltan 95 XP para el nivel 3.');
+  assert.equal(getNextLevelMessage(99), 'Te falta 1 XP para el nivel 2.');
 });

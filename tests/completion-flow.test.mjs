@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createCompletionAttemptController } from '../src/lib/completion-attempt.ts';
+import { createCompletionAttemptController, getCurrentCompletionResult } from '../src/lib/completion-attempt.ts';
 import { getCompletionPresentation } from '../src/lib/completion-presentation.ts';
 
 const result = (awardedXp, isNew, reason) => ({ state: { xp: 95 }, awardedXp, isNew, reason });
@@ -42,4 +42,11 @@ test('doble ejecución accidental es rechazada por el controlador', async () => 
   assert.equal(await accepted, false);
   resolveFirst(result(10, true, 'completed'));
   await pending;
+});
+
+test('un resultado solo se presenta en su actividad y generaciÃ³n de foco', () => {
+  const snapshot = { activityKey: 'daily:challenge-a', focusGeneration: 4, result: result(10, true, 'completed') };
+  assert.equal(getCurrentCompletionResult(snapshot, 'daily:challenge-a', 4)?.awardedXp, 10);
+  assert.equal(getCurrentCompletionResult(snapshot, 'daily:challenge-a', 5), null);
+  assert.equal(getCurrentCompletionResult(snapshot, 'daily:challenge-b', 4), null);
 });

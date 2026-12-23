@@ -1,3 +1,18 @@
+export type CompletionResultSnapshot<T> = {
+  activityKey: string;
+  focusGeneration: number;
+  result: T;
+};
+
+export function getCurrentCompletionResult<T>(
+  snapshot: CompletionResultSnapshot<T> | null,
+  activityKey: string,
+  focusGeneration: number
+): T | null {
+  if (!snapshot || snapshot.activityKey !== activityKey || snapshot.focusGeneration !== focusGeneration) return null;
+  return snapshot.result;
+}
+
 export function createCompletionAttemptController() {
   let generation = 0;
   let running = false;

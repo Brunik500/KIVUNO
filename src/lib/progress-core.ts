@@ -110,3 +110,15 @@ export function applyProgressCompletion(
 export function getNumericLevel(xp: number) {
   return Math.floor(Math.max(0, xp) / XP_PER_LEVEL) + 1;
 }
+
+export function getNextLevelProgress(xp: number) {
+  const safeXp = Math.max(0, xp);
+  const level = getNumericLevel(safeXp);
+  const xpInLevel = safeXp % XP_PER_LEVEL;
+  return { level, xpInLevel, xpRemaining: XP_PER_LEVEL - xpInLevel, nextLevel: level + 1 };
+}
+
+export function getNextLevelMessage(xp: number) {
+  const { xpRemaining, nextLevel } = getNextLevelProgress(xp);
+  return `Te ${xpRemaining === 1 ? 'falta' : 'faltan'} ${xpRemaining} XP para el nivel ${nextLevel}.`;
+}

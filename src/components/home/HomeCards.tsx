@@ -17,13 +17,14 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <Text style={styles.sectionTitle}>{children}</Text>;
 }
 
-export function ProgressCard({ level, xp, xpInLevel, xpPerLevel, streak, kivunos }: { level: number; xp: number; xpInLevel: number; xpPerLevel: number; streak: number; kivunos: number }) {
+export function ProgressCard({ level, xp, xpInLevel, xpPerLevel, nextLevelMessage, streak, kivunos }: { level: number; xp: number; xpInLevel: number; xpPerLevel: number; nextLevelMessage: string; streak: number; kivunos: number }) {
   const percentage = Math.round((xpInLevel / xpPerLevel) * 100);
   const streakLabel = streak === 0 ? 'Empieza hoy' : streak === 1 ? '1 día' : `${streak} días`;
   return <View style={styles.progressCard} accessibilityLabel={`Nivel ${level}, ${xpInLevel} de ${xpPerLevel} XP, racha ${streak} días, ${kivunos} Kivunos`}>
     <View style={styles.between}><View><Text style={styles.goldEyebrow}>TU PROGRESO</Text><Text style={styles.level}>Nivel {level}</Text></View><View style={styles.xpPill}><Text style={styles.xpPillText}>{xp} XP total</Text></View></View>
     <Text style={styles.progressText}>{xpInLevel} / {xpPerLevel} XP para el siguiente nivel</Text>
     <ProgressBar value={percentage} color={colors.yellow} />
+    <Text style={styles.progressText}>{nextLevelMessage}</Text>
     <View style={styles.metrics}><Metric icon="🔥" label="Racha" value={streakLabel} /><View style={styles.divider} /><Metric icon="🪙" label="Kivunos" value={`${kivunos}`} /></View>
   </View>;
 }

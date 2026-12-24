@@ -17,6 +17,7 @@ import {
   loadChildState,
 } from '@/lib/storage';
 import { getChallengeProgress, getLessonProgress } from '@/lib/unlocks';
+import { getCurriculumStageForLevel } from '@/lib/curriculum';
 
 const avatarMap:
   Record<string, string> = {
@@ -84,14 +85,7 @@ export default function ProfileScreen() {
     avatarMap[child.avatar] ||
     '🧭';
 
-  const levelName =
-    child.level ===
-    'explorador'
-      ? 'Explorador'
-      : child.level ===
-        'estratega'
-        ? 'Estratega'
-        : 'Creador';
+  const curriculumStage = getCurriculumStageForLevel(child.level);
   const levelDescription = child.level === 'explorador'
     ? 'Estás descubriendo cómo funciona el dinero.'
     : child.level === 'estratega'
@@ -126,7 +120,7 @@ export default function ProfileScreen() {
           </Text>
 
           <Text style={styles.level}>
-            {levelName} · {child.age} años
+            {curriculumStage.name} · {curriculumStage.ebook} · {curriculumStage.ageRange}
           </Text>
         </View>
 
@@ -177,7 +171,6 @@ export default function ProfileScreen() {
         <Text style={styles.sectionTitle}>Tu camino KIVUNO</Text>
 
         <View style={styles.pathCard}>
-          <Text style={styles.pathLevel}>{levelName.toUpperCase()}</Text>
           <Text style={styles.pathText}>{levelDescription}</Text>
           <View style={styles.pathSummary}>
             <View style={styles.pathMetric}><Text style={styles.pathMetricLabel}>Aprender</Text><Text style={styles.pathMetricValue}>{lessonProgress.completedCount}/{lessonProgress.total}</Text></View>
@@ -357,12 +350,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#EEF5FF',
     borderRadius: 20,
     padding: spacing.md,
-  },
-
-  pathLevel: {
-    color: colors.actionBlue,
-    fontSize: 16,
-    fontWeight: '900',
   },
 
   pathText: {

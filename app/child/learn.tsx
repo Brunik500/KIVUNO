@@ -6,6 +6,7 @@ import { KivunoChildState, loadChildState } from '@/lib/storage';
 import { colors, spacing } from '@/theme/tokens';
 import { getLessonsForLevel } from '@/lib/lessons';
 import { getLessonProgress, getLessonState } from '@/lib/unlocks';
+import { getCurriculumStageForLevel } from '@/lib/curriculum';
 
 export default function LearnScreen() {
   const [child, setChild] = useState<KivunoChildState | null>(null);
@@ -18,10 +19,12 @@ export default function LearnScreen() {
   if (!child) return <SafeAreaView style={styles.loading} edges={['top', 'left', 'right']}><ActivityIndicator size="large" color={colors.actionBlue} /></SafeAreaView>;
   const lessons = getLessonsForLevel(child.level);
   const progress = getLessonProgress(child.level, child.completedLessons);
+  const curriculumStage = getCurriculumStageForLevel(child.level);
 
   return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-    <Text style={styles.kicker}>APRENDER · {child.level.toUpperCase()}</Text><Text style={styles.title}>{child.level === 'creador' ? 'Ideas en acción' : child.level === 'estratega' ? 'Entrena tu estrategia' : 'Aprende jugando'}</Text>
+    <Text style={styles.kicker}>APRENDER · {curriculumStage.name.toUpperCase()}</Text><Text style={styles.title}>{child.level === 'creador' ? 'Ideas en acción' : child.level === 'estratega' ? 'Entrena tu estrategia' : 'Aprende jugando'}</Text>
     <Text style={styles.subtitle}>{child.level === 'creador' ? 'Explora costos, oportunidades y proyectos mediante simulaciones.' : child.level === 'estratega' ? 'Compara opciones, organiza presupuestos y planifica metas.' : 'Descubre cómo funciona el dinero con decisiones simples.'}</Text>
+    <Text style={styles.kicker}>{curriculumStage.ebook} · {curriculumStage.ageRange}</Text>
     <View style={styles.hero}><Text style={styles.heroEmoji}>📘</Text><View style={styles.heroContent}><Text style={styles.heroTitle}>Tu camino de aprendizaje</Text><Text style={styles.mastery}>{progress.status}</Text><View style={styles.path}>{lessons.map((lesson, index) => { const state = getLessonState(lesson.id, child.level, child.completedLessons); return <View key={lesson.id} style={styles.pathPart}><View style={[styles.dot, state === 'completed' && styles.dotCompleted, state === 'available' && styles.dotAvailable]} />{index < lessons.length - 1 && <View style={[styles.line, state === 'completed' && styles.lineCompleted]} />}</View>; })}</View><Text style={styles.heroText}>{progress.completedCount} de {progress.total} aventuras completadas</Text></View></View>
     <Text style={styles.sectionTitle}>Tus aventuras</Text>
     {lessons.map((lesson, index) => {

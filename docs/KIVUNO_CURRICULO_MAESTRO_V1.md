@@ -251,6 +251,9 @@ Usar dev client y Metro existentes para cambios TS/JS; no generar APK nueva por 
 
 ### Registro de decisiones pendientes
 
+- Sprint 2.3: revisar el desafÃ­o diario repetitivo, con escasa variedad e interacciÃ³n.
+- Sprint 2.4: revisar el indicador "Dominado", actualmente basado en completar actividades y no en evidencia de aprendizaje.
+
 - Aprobar cantidades exactas de XP, límites, combinación de eventos y correspondencia con XP/racha impresos E3.
 - Validar umbrales de dominio, tres aciertos/dos errores, duración por edad y rotación 40/30/20/10 con piloto. Son propuestas, no resultados de evaluación pedagógica empírica.
 - Aprobar grafo de prerrequisitos, criterios para diagnóstico y transiciones de edad según datos reales del perfil.

@@ -20,6 +20,9 @@ export type ProgressCompletionInput = {
   id: string;
   rewardXp: number;
   date?: Date;
+  updateStreak?: boolean;
+  rewardAfterCompletion?: boolean;
+  attemptId?: string;
 };
 
 type StreakUpdate = Pick<
@@ -83,6 +86,38 @@ export function applyProgressCompletion(
   const key = input.kind === 'lesson' ? 'completedLessons' : 'completedChallenges';
   const completed = state[key];
   if (completed.includes(input.id)) {
+    if (input.kind === 'lesson' && input.rewardAfterCompletion && input.attemptId && awardedXp > 0) {
+      const claims = state.lessonRewardClaims ?? [];
+      const existingClaim = claims.find((claim) => claim.lessonId === input.id);
+      if (existingClaim) {
+        const sameAttempt = existingClaim.attemptId === input.attemptId;
+        return {
+          state,
+          isNew: false,
+          awardedXp: sameAttempt ? existingClaim.awardedXp : 0,
+          reason: sameAttempt && existingClaim.awardedXp > 0 ? 'completed' : 'repeated',
+          shouldPersist: false,
+        };
+      }
+
+      const updated: KivunoChildState = {
+        ...state,
+        ...(input.updateStreak === false ? {
+          currentStreak: state.currentStreak,
+          bestStreak: state.bestStreak,
+          lastActivityDate: state.lastActivityDate,
+        } : streakUpdate),
+        xp: state.xp + awardedXp,
+        lessonRewardClaims: [...claims, { lessonId: input.id, attemptId: input.attemptId, awardedXp }],
+      };
+      return {
+        state: updated,
+        isNew: false,
+        awardedXp,
+        reason: 'completed',
+        shouldPersist: true,
+      };
+    }
     return {
       state,
       isNew: false,
@@ -94,9 +129,16 @@ export function applyProgressCompletion(
 
   const updated: KivunoChildState = {
     ...state,
-    ...streakUpdate,
+    ...(input.updateStreak === false ? {
+      currentStreak: state.currentStreak,
+      bestStreak: state.bestStreak,
+      lastActivityDate: state.lastActivityDate,
+    } : streakUpdate),
     xp: state.xp + awardedXp,
     [key]: [...completed, input.id],
+    ...(input.kind === 'lesson' && input.rewardAfterCompletion && input.attemptId && awardedXp > 0
+      ? { lessonRewardClaims: [...(state.lessonRewardClaims ?? []), { lessonId: input.id, attemptId: input.attemptId, awardedXp }] }
+      : {}),
   };
   return {
     state: updated,

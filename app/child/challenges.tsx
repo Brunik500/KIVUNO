@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { KivunoChildState, loadChildState } from '@/lib/storage';
 import { getChallengesForLevel } from '@/lib/challenges';
 import { colors, spacing } from '@/theme/tokens';
 import { getChallengeProgress, getChallengeState } from '@/lib/unlocks';
+import { FocusResetScrollView } from '@/components/navigation/FocusResetScrollView';
 
 export default function ChallengesScreen() {
   const [child, setChild] = useState<KivunoChildState | null>(null);
@@ -14,12 +15,12 @@ export default function ChallengesScreen() {
   const challenges = getChallengesForLevel(child.level);
   const progress = getChallengeProgress(child.level, child.completedChallenges);
 
-  return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}><FocusResetScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     <Text style={styles.kicker}>DESAFÍOS · {child.level.toUpperCase()}</Text><Text style={styles.title}>{child.level === 'creador' ? 'Desafíos de proyecto' : child.level === 'estratega' ? 'Pon a prueba tu estrategia' : 'Desafíos del Explorador'}</Text><Text style={styles.subtitle}>{child.level === 'creador' ? 'Analiza oportunidades y mejora ideas mediante simulaciones.' : child.level === 'estratega' ? 'Organiza, compara y planifica con varios datos.' : 'Practica decisiones simples de tu vida diaria.'}</Text>
     <View style={styles.progressCard}><Text style={styles.progressEmoji}>⚡</Text><View style={styles.progressContent}><Text style={styles.progressTitle}>Tu camino de desafíos</Text><Text style={styles.mastery}>{progress.status}</Text><View style={styles.path}>{challenges.map((challenge, index) => { const state = getChallengeState(challenge.id, child.level, child.completedChallenges); return <View key={challenge.id} style={styles.pathPart}><View style={[styles.dot, state === 'completed' && styles.dotCompleted, state === 'available' && styles.dotAvailable]} />{index < challenges.length - 1 && <View style={[styles.line, state === 'completed' && styles.lineCompleted]} />}</View>; })}</View><Text style={styles.progressText}>{progress.completedCount} de {progress.total} desafíos completados</Text></View></View>
     <Text style={styles.sectionTitle}>Desafíos disponibles</Text>
     {challenges.map((challenge, index) => { const state = getChallengeState(challenge.id, child.level, child.completedChallenges); const locked = state === 'locked'; return <Pressable key={challenge.id} disabled={locked} accessibilityRole="button" accessibilityState={{ disabled: locked }} onPress={() => router.push({ pathname: '/child/challenge/[challenge]', params: { challenge: challenge.id } })} style={({ pressed }) => [styles.card, locked && styles.lockedCard, pressed && !locked && styles.pressed]}><Text style={[styles.cardEmoji, locked && styles.lockedEmoji]}>{locked ? '🔒' : challenge.emoji}</Text><View style={styles.cardContent}><Text style={styles.cardTitle}>{challenge.title}</Text><Text style={styles.cardText}>{challenge.text}</Text><Text style={[styles.status, state === 'completed' && styles.completed, locked && styles.lockedStatus]}>{state === 'completed' ? 'Completada ✓' : locked ? 'Bloqueada 🔒' : 'Nueva'} · {challenge.xp} XP</Text>{locked && <Text style={styles.unlockText}>Completa “{challenges[index - 1].title}” para desbloquear este desafío.</Text>}</View>{!locked && <Text style={styles.arrow}>›</Text>}</Pressable>; })}
-  </ScrollView></SafeAreaView>;
+  </FocusResetScrollView></SafeAreaView>;
 }
 
 const styles = StyleSheet.create({

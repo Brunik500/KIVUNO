@@ -25,6 +25,7 @@ type Props = {
   session: AdventureSession;
   learning: string;
   simulationNotice?: string;
+  awardedXp?: number;
   onSessionChange: (session: AdventureSession) => void;
   onAnswerChecked?: (outcome: Extract<SubmitOutcome, { accepted: true }>) => void;
   onSessionCompleted?: (session: AdventureSession) => void;
@@ -91,6 +92,7 @@ export function AdventureSessionView({
   session,
   learning,
   simulationNotice,
+  awardedXp,
   onSessionChange,
   onAnswerChecked,
   onSessionCompleted,
@@ -194,6 +196,11 @@ export function AdventureSessionView({
             <Text style={styles.learningTitle}>Lo que aprendiste</Text>
             <Text style={styles.learningText}>{learning}</Text>
           </View>
+          {awardedXp !== undefined ? (
+            <View style={styles.rewardBox}>
+              <Text style={styles.rewardText}>{awardedXp > 0 ? `¡Ganaste ${awardedXp} XP!` : 'Esta práctica otorgó 0 XP.'}</Text>
+            </View>
+          ) : null}
         </KCard>
 
         {summary.incorrectCount > 0 ? (
@@ -371,6 +378,8 @@ const styles = StyleSheet.create({
   learningBox: { borderRadius: radius.button, backgroundColor: '#EEF5FF', padding: spacing.sm },
   learningTitle: { color: colors.navy, fontSize: typography.body, fontWeight: '900' },
   learningText: { color: colors.text, fontSize: typography.caption, lineHeight: 20, marginTop: spacing.xs },
+  rewardBox: { borderRadius: radius.card, backgroundColor: colors.background, padding: spacing.sm },
+  rewardText: { color: colors.actionBlue, fontSize: typography.body, fontWeight: '900', textAlign: 'center' },
   reinforcement: { gap: spacing.sm },
   reinforcementText: { color: colors.textMuted, fontSize: typography.caption, lineHeight: 20, textAlign: 'center' },
   reviewList: { gap: spacing.xs },

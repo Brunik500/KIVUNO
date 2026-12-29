@@ -51,7 +51,7 @@ export const lessonCatalog: readonly Lesson[] = [
     ], explanation: 'Necesidad y deseo no siempre son etiquetas rígidas. La situación también cuenta.',
   },
   {
-    id: 'explorer-buy-and-change', level: 'explorador', renderer: 'finite-session', curriculum: { stage: 'Descubre', curriculumUnitId: 'E1-C05', skills: ['Calcular pago menos precio'] }, title: 'Comprar y recibir vuelto', subtitle: 'Practica el vuelto en cinco compras simuladas.', emoji: '🧾', xp: 0,
+    id: 'explorer-buy-and-change', level: 'explorador', renderer: 'finite-session', curriculum: { stage: 'Descubre', curriculumUnitId: 'E1-C05', skills: ['Calcular pago menos precio'] }, title: 'Comprar y recibir vuelto', subtitle: 'Practica el vuelto en cinco compras simuladas.', emoji: '🧾', xp: 15,
     scene: 'Practica con cinco compras simuladas. Tu saldo personal no cambia.',
     choices: [],
     explanation: 'El vuelto se calcula restando el precio a la cantidad pagada.',

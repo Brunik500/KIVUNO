@@ -36,6 +36,12 @@ export type KivunoChildState = {
 
   completedLessons: string[];
   completedChallenges: string[];
+  /** Central ledger of one-time lesson reward receipts, keyed by lesson and session attempt. */
+  lessonRewardClaims?: Array<{
+    lessonId: string;
+    attemptId: string;
+    awardedXp: number;
+  }>;
   dailyChallengeCompletions?: Array<{
     date: string;
     challengeId: string;

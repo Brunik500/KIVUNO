@@ -47,6 +47,70 @@ test('actividad nueva sin recompensa se distingue de repetición', () => {
   assert.equal(result.reason, 'completed-without-xp');
 });
 
+test('aventura piloto completa una vez sin XP ni cambios de racha, y repetir conserva el registro', () => {
+  const state = baseState({ currentStreak: 4, bestStreak: 6, lastActivityDate: '2026-12-20' });
+  const first = complete(state, {
+    kind: 'lesson', id: 'explorer-buy-and-change', rewardXp: 0, updateStreak: false,
+  });
+  assert.deepEqual(first.state.completedLessons, ['explorer-buy-and-change']);
+  assert.equal(first.reason, 'completed-without-xp');
+  assert.equal(first.awardedXp, 0);
+  assert.equal(first.state.xp, state.xp);
+  assert.equal(first.state.currentStreak, state.currentStreak);
+  assert.equal(first.state.bestStreak, state.bestStreak);
+  assert.equal(first.state.lastActivityDate, state.lastActivityDate);
+
+  const repeated = complete(first.state, {
+    kind: 'lesson', id: 'explorer-buy-and-change', rewardXp: 0, updateStreak: false,
+  });
+  assert.equal(repeated.reason, 'repeated');
+  assert.equal(repeated.shouldPersist, false);
+  assert.deepEqual(repeated.state.completedLessons, ['explorer-buy-and-change']);
+  assert.equal(repeated.state.xp, state.xp);
+});
+
+test('E1-C05 da 15 XP una vez y recuperar el mismo intento no duplica el saldo', () => {
+  const state = baseState({ xp: 90 });
+  const input = {
+    kind: 'lesson', id: 'explorer-buy-and-change', rewardXp: 15,
+    updateStreak: false, rewardAfterCompletion: true, attemptId: 'session-44',
+  };
+  const first = complete(state, input);
+  assert.equal(first.awardedXp, 15);
+  assert.equal(first.state.xp, 105);
+  assert.deepEqual(first.state.completedLessons, ['explorer-buy-and-change']);
+  assert.equal(first.state.currentStreak, state.currentStreak);
+
+  const recovered = complete(first.state, input);
+  assert.equal(recovered.awardedXp, 15);
+  assert.equal(recovered.shouldPersist, false);
+  assert.equal(recovered.state.xp, 105);
+  assert.equal(recovered.state.lessonRewardClaims.length, 1);
+
+  const repetition = complete(first.state, { ...input, attemptId: 'session-45' });
+  assert.equal(repetition.awardedXp, 0);
+  assert.equal(repetition.state.xp, 105);
+  assert.equal(repetition.state.lessonRewardClaims.length, 1);
+});
+
+test('finalización antigua de 0 XP no abona retroactivamente; una sesión nueva elegible puede reclamar una vez', () => {
+  const legacyState = baseState({ completedLessons: ['explorer-buy-and-change'] });
+  const oldSessionCompletion = complete(legacyState, {
+    kind: 'lesson', id: 'explorer-buy-and-change', rewardXp: 15,
+    updateStreak: false, rewardAfterCompletion: false, attemptId: 'old-session',
+  });
+  assert.equal(oldSessionCompletion.awardedXp, 0);
+  assert.equal(oldSessionCompletion.state.xp, legacyState.xp);
+
+  const eligibleSession = complete(legacyState, {
+    kind: 'lesson', id: 'explorer-buy-and-change', rewardXp: 15,
+    updateStreak: false, rewardAfterCompletion: true, attemptId: 'new-session',
+  });
+  assert.equal(eligibleSession.awardedXp, 15);
+  assert.equal(eligibleSession.state.xp, legacyState.xp + 15);
+  assert.deepEqual(eligibleSession.state.completedLessons, ['explorer-buy-and-change']);
+});
+
 test('desafío diario repetido en la misma fecha no entrega XP', () => {
   const date = new Date('2026-12-21T12:00:00');
   const state = baseState({ dailyChallengeCompletions: [{ date: '2026-12-21', challengeId: 'daily-a' }] });

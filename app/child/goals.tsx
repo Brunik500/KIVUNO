@@ -4,7 +4,6 @@ import { router, useFocusEffect } from 'expo-router';
 import {
   ActivityIndicator,
   Alert,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -12,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
+import { FocusResetScrollView } from '@/components/navigation/FocusResetScrollView';
 import { KButton } from '@/components/ui/KButton';
 import { completeGoalState } from '@/lib/goals';
 
@@ -116,7 +116,7 @@ export default function GoalsScreen() {
       style={styles.screen}
       edges={['top', 'left', 'right']}
     >
-      <ScrollView
+      <FocusResetScrollView
         contentContainerStyle={
           styles.content
         }
@@ -226,7 +226,7 @@ export default function GoalsScreen() {
             onPress={completeGoal}
           />
         ) : null}
-      </ScrollView>
+      </FocusResetScrollView>
     </SafeAreaView>
   );
 }

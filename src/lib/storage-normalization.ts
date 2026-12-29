@@ -32,6 +32,17 @@ export function normalizeChildState(
     completedChallenges: migrateChallenges(Array.isArray(saved.completedChallenges)
       ? saved.completedChallenges.filter((id): id is string => typeof id === 'string')
       : []),
+    lessonRewardClaims: Array.isArray(saved.lessonRewardClaims)
+      ? saved.lessonRewardClaims.reduce<NonNullable<KivunoChildState['lessonRewardClaims']>>((claims, claim) => {
+          if (
+            claim && typeof claim.lessonId === 'string' && claim.lessonId.length > 0 &&
+            typeof claim.attemptId === 'string' && claim.attemptId.length > 0 &&
+            Number.isSafeInteger(claim.awardedXp) && claim.awardedXp > 0 &&
+            !claims.some((existing) => existing.lessonId === claim.lessonId)
+          ) claims.push({ lessonId: claim.lessonId, attemptId: claim.attemptId, awardedXp: claim.awardedXp });
+          return claims;
+        }, [])
+      : [],
     dailyChallengeCompletions: Array.isArray(saved.dailyChallengeCompletions)
       ? saved.dailyChallengeCompletions.reduce<NonNullable<KivunoChildState['dailyChallengeCompletions']>>(
           (completions, entry) => {

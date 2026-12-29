@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 
@@ -12,6 +12,7 @@ import { calculateEffectiveStreak, getLocalDateString } from '@/lib/streak';
 import { KivunoChildState, loadChildState } from '@/lib/storage';
 import { getNextUnlockedLesson } from '@/lib/unlocks';
 import { colors, spacing } from '@/theme/tokens';
+import { FocusResetScrollView } from '@/components/navigation/FocusResetScrollView';
 
 const avatarMap: Record<string, string> = {
   'boy-light': '👦🏻', 'girl-light': '👧🏻', 'boy-medium': '👦🏽', 'girl-medium': '👧🏽',
@@ -77,7 +78,7 @@ export default function ChildHome() {
   ] as const;
 
   return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <FocusResetScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.header}>
         <View style={styles.headerCopy}><Text style={styles.hello}>Hola, {child.alias}</Text><Text style={styles.subtitle}>Sigamos aprendiendo y avanzando.</Text><View style={styles.stagePill}><Text style={styles.stageText}>{stage.label} · {stage.ageRange}</Text></View></View>
         <View style={styles.avatar} accessibilityLabel="Avatar del perfil"><Text style={styles.avatarText}>{avatarMap[child.avatar] ?? '🧭'}</Text></View>
@@ -98,7 +99,7 @@ export default function ChildHome() {
       {nextLearningItem && <LearningCard item={nextLearningItem} onPress={() => router.push({ pathname: '/child/lesson/[lesson]', params: { lesson: nextLearningItem.id } })} />}
 
       <View style={styles.streakMessage}><Text style={styles.streakIcon}>🔥</Text><View style={styles.streakCopy}><Text style={styles.streakTitle}>¡Sigue así!</Text><Text style={styles.streakText}>Cada decisión que practicas fortalece tu criterio.</Text></View></View>
-    </ScrollView>
+    </FocusResetScrollView>
   </SafeAreaView>;
 }
 

@@ -10,12 +10,12 @@ const previousExplorerIds = [
   'explorer-needs-and-wants',
 ];
 
-test('registra E1-C05 como práctica finita exclusiva de Exploradores 1 y sin recompensa', () => {
+test('registra E1-C05 como aventura finita exclusiva de Exploradores 1 con recompensa de 15 XP', () => {
   const pilot = lessonCatalog.find(({ id }) => id === PILOT_ID);
   assert.ok(pilot);
   assert.equal(pilot.level, 'explorador');
   assert.equal(pilot.renderer, 'finite-session');
-  assert.equal(pilot.xp, 0);
+  assert.equal(pilot.xp, 15);
   assert.deepEqual(pilot.curriculum, {
     stage: 'Descubre',
     curriculumUnitId: 'E1-C05',

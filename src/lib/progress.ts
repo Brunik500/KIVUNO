@@ -6,7 +6,7 @@ import {
   type CompletionResult,
   type ProgressCompletionInput,
 } from '@/lib/progress-core';
-import { loadChildState, saveChildState } from '@/lib/storage';
+import { loadChildState, saveChildState, type KivunoChildState } from '@/lib/storage';
 import { registerActivity } from '@/lib/streak';
 
 export { XP_PER_LEVEL } from '@/lib/progress-core';
@@ -14,11 +14,15 @@ export type { CompletionReason, CompletionResult } from '@/lib/progress-core';
 
 const enqueue = createOperationQueue();
 
-async function applyAndPersist(input: ProgressCompletionInput): Promise<CompletionResult> {
+async function applyAndPersist(
+  input: ProgressCompletionInput,
+  validateState?: (state: KivunoChildState) => boolean,
+): Promise<CompletionResult> {
   const state = await loadChildState();
   if (!state || !state.onboardingCompleted) {
     throw new Error('No existe un perfil KIVUNO activo.');
   }
+  if (validateState && !validateState(state)) throw new Error('El perfil activo cambiÃ³ durante la prÃ¡ctica.');
   const date = input.date ?? new Date();
   const application = applyProgressCompletion(
     state,
@@ -41,6 +45,28 @@ export function completeLesson(id: string) {
   const lesson = lessonCatalog.find((item) => item.id === id);
   if (!lesson) throw new Error(`Aventura KIVUNO desconocida: ${id}`);
   return complete('lesson', id, lesson.xp);
+}
+
+export function completeLessonWithoutRewards(id: string, validateProfile?: (state: KivunoChildState) => boolean) {
+  const lesson = lessonCatalog.find((item) => item.id === id);
+  if (!lesson) throw new Error(`Aventura KIVUNO desconocida: ${id}`);
+  return enqueue(() => applyAndPersist({
+    kind: 'lesson', id, rewardXp: 0, updateStreak: false,
+  }, validateProfile));
+}
+
+export function completeLessonRewardAttempt(
+  id: string,
+  attemptId: string,
+  validateProfile?: (state: KivunoChildState) => boolean,
+) {
+  const lesson = lessonCatalog.find((item) => item.id === id);
+  if (!lesson) throw new Error(`Aventura KIVUNO desconocida: ${id}`);
+  if (!attemptId) throw new Error('La práctica no tiene un identificador válido.');
+  return enqueue(() => applyAndPersist({
+    kind: 'lesson', id, rewardXp: lesson.xp, updateStreak: false,
+    rewardAfterCompletion: true, attemptId,
+  }, validateProfile));
 }
 
 export function completeChallenge(id: ChallengeId) {

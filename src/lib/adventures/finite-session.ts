@@ -1,5 +1,5 @@
 export const ADVENTURE_SESSION_LENGTH = 5 as const;
-export const ADVENTURE_SESSION_VERSION = 2 as const;
+export const ADVENTURE_SESSION_VERSION = 3 as const;
 
 export type AdventureDifficulty = 'initial' | 'intermediate' | 'advanced';
 export type AdventureSessionStatus = 'in-progress' | 'completed';
@@ -12,6 +12,7 @@ export type AdventureExercise = {
 export type AdventureResponse = { exerciseId: string; answer: number; correct: boolean; feedback: string };
 export type AdventureSession = {
   version: typeof ADVENTURE_SESSION_VERSION; activityId: 'E1-C05'; seed: number;
+  rewardEligible: boolean;
   totalExercises: typeof ADVENTURE_SESSION_LENGTH; currentIndex: number; status: AdventureSessionStatus;
   difficulty: AdventureDifficulty; consecutiveCorrect: number; consecutiveErrors: number;
   reinforcementActive: boolean; exercises: AdventureExercise[]; responses: AdventureResponse[];
@@ -61,10 +62,10 @@ function makeExercise(seed: number, index: number, difficulty: AdventureDifficul
   };
 }
 
-export function createAdventureSession(seed: number): AdventureSession {
+export function createAdventureSession(seed: number, rewardEligible = true): AdventureSession {
   if (!Number.isSafeInteger(seed)) throw new Error('La semilla de sesión debe ser un entero seguro.');
   return {
-    version: ADVENTURE_SESSION_VERSION, activityId: 'E1-C05', seed,
+    version: ADVENTURE_SESSION_VERSION, activityId: 'E1-C05', seed, rewardEligible,
     totalExercises: ADVENTURE_SESSION_LENGTH, currentIndex: 0, status: 'in-progress', difficulty: 'initial',
     consecutiveCorrect: 0, consecutiveErrors: 0, reinforcementActive: false,
     exercises: [makeExercise(seed, 0, 'initial', false)], responses: [],
@@ -141,9 +142,10 @@ export function deserializeAdventureSession(serialized: string): AdventureSessio
   let value: unknown;
   try { value = JSON.parse(serialized); } catch { throw new Error('El estado de sesión no contiene JSON válido.'); }
   if (!value || typeof value !== 'object') throw new Error('El estado de sesión no es válido.');
-  const session = value as Partial<AdventureSession>;
+  const session = value as Partial<Omit<AdventureSession, 'version'>> & { version?: number };
   if (
-    session.version !== ADVENTURE_SESSION_VERSION || session.activityId !== 'E1-C05' || !Number.isSafeInteger(session.seed) ||
+    (session.version !== ADVENTURE_SESSION_VERSION && session.version !== 2) || session.activityId !== 'E1-C05' || !Number.isSafeInteger(session.seed) ||
+    (session.version === ADVENTURE_SESSION_VERSION && typeof session.rewardEligible !== 'boolean') ||
     session.totalExercises !== ADVENTURE_SESSION_LENGTH || !Number.isSafeInteger(session.currentIndex) ||
     (session.currentIndex as number) < 0 || (session.currentIndex as number) >= ADVENTURE_SESSION_LENGTH ||
     (session.status !== 'in-progress' && session.status !== 'completed') || !difficulties.includes(session.difficulty as AdventureDifficulty) ||
@@ -170,5 +172,9 @@ export function deserializeAdventureSession(serialized: string): AdventureSessio
     throw new Error('El estado de sesión no es compatible.');
   }
   if (new Set(session.exercises.map(({ id }) => id)).size !== session.exercises.length) throw new Error('El estado de sesión contiene variantes repetidas.');
-  return session as AdventureSession;
+  return {
+    ...session,
+    version: ADVENTURE_SESSION_VERSION,
+    rewardEligible: session.version === 2 ? false : session.rewardEligible,
+  } as AdventureSession;
 }

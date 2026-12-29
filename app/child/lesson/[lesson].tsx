@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CompletionResultView } from '@/components/activity/CompletionResultView';
 import { AdventureSessionView } from '@/components/adventures/AdventureSessionView';
 import { KButton } from '@/components/ui/KButton';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
-import { completeLesson } from '@/lib/progress';
+import { completeLesson, completeLessonRewardAttempt, completeLessonWithoutRewards } from '@/lib/progress';
 import { colors, spacing } from '@/theme/tokens';
 import { lessonCatalog } from '@/lib/lessons';
-import { loadChildState } from '@/lib/storage';
+import { loadChildState, type KivunoChildState } from '@/lib/storage';
 import { childRoutes } from '@/navigation/routes';
 import { createAdventureSession } from '@/lib/adventures/finite-session';
+import { createAdventureProfileKey, loadFiniteAdventureSession, saveFiniteAdventureSession } from '@/lib/adventures/session-storage';
 
 let lastAdventureSeed = Date.now();
 
@@ -21,16 +22,30 @@ function nextAdventureSeed() {
 }
 
 export default function LessonScreen() {
-  const { lesson } = useLocalSearchParams<{ lesson: string }>();
+  const { lesson, newPractice } = useLocalSearchParams<{ lesson: string; newPractice?: string }>();
   const data = lessonCatalog.find((item) => item.id === lesson);
   const [choice, setChoice] = useState<number | null>(null);
   const [alreadyCompleted, setAlreadyCompleted] = useState<boolean | null>(null);
   const [adventureSession, setAdventureSession] = useState(() => createAdventureSession(nextAdventureSeed()));
+  const [adventureProfileKey, setAdventureProfileKey] = useState<string | null>(null);
+  const [adventureSessionReady, setAdventureSessionReady] = useState(false);
   const [reinforcementUsed, setReinforcementUsed] = useState(false);
   const previousLesson = useRef(lesson);
+  const adventureProfileKeyRef = useRef<string | null>(null);
+  const finalizedAdventureRef = useRef<string | null>(null);
+  const pendingAdventureSaveRef = useRef<Promise<void>>(Promise.resolve());
   const completion = useActivityCompletion({
     activityKey: `lesson:${lesson ?? ''}`,
-    complete: () => completeLesson(lesson),
+    complete: () => {
+      if (lesson === 'explorer-buy-and-change') {
+        const validateProfile = (child: KivunoChildState) =>
+          adventureProfileKeyRef.current === createAdventureProfileKey(child);
+        return adventureSession.rewardEligible
+          ? completeLessonRewardAttempt(lesson, String(adventureSession.seed), validateProfile)
+          : completeLessonWithoutRewards(lesson, validateProfile);
+      }
+      return completeLesson(lesson);
+    },
     onError: () => Alert.alert('No pudimos guardar tu progreso', 'Inténtalo nuevamente.'),
   });
 
@@ -39,6 +54,10 @@ export default function LessonScreen() {
       previousLesson.current = lesson;
       setAdventureSession(createAdventureSession(nextAdventureSeed()));
       setReinforcementUsed(false);
+      setAdventureProfileKey(null);
+      adventureProfileKeyRef.current = null;
+      finalizedAdventureRef.current = null;
+      setAdventureSessionReady(false);
     }
     setChoice(null);
     setAlreadyCompleted(null);
@@ -52,22 +71,76 @@ export default function LessonScreen() {
   }, [lesson]);
 
   useEffect(() => {
+    if (data?.renderer !== 'finite-session') return;
+    let active = true;
+    setAdventureSessionReady(false);
+    loadChildState().then(async (child) => {
+      if (!active) return;
+      if (!child) {
+        setAdventureProfileKey(null);
+        setAdventureSession(createAdventureSession(nextAdventureSeed()));
+        setAdventureSessionReady(true);
+        return;
+      }
+      const profileKey = createAdventureProfileKey(child);
+      const savedSession = await loadFiniteAdventureSession(profileKey);
+      if (!active) return;
+      setAdventureProfileKey(profileKey);
+      adventureProfileKeyRef.current = profileKey;
+      const startNewPractice = newPractice === 'true' && child.completedLessons.includes('explorer-buy-and-change');
+      setAdventureSession(startNewPractice ? createAdventureSession(nextAdventureSeed()) : savedSession ?? createAdventureSession(nextAdventureSeed()));
+      setAdventureSessionReady(true);
+    }).catch((error) => {
+      if (!active) return;
+      Alert.alert('No pudimos recuperar la práctica', 'Inténtalo nuevamente.');
+      console.error('Error recuperando la sesión educativa:', error);
+    });
+    return () => { active = false; };
+  }, [data?.renderer, lesson, newPractice]);
+
+  useEffect(() => {
+    if (!adventureSessionReady || !adventureProfileKey || data?.renderer !== 'finite-session') return;
+    const pendingSave = saveFiniteAdventureSession(adventureProfileKey, adventureSession);
+    pendingAdventureSaveRef.current = pendingSave;
+    void pendingSave.catch((error) => {
+      Alert.alert('No pudimos guardar la práctica', 'Tu sesión no se pudo guardar en este momento.');
+      console.error('Error guardando la sesión educativa:', error);
+    });
+  }, [adventureProfileKey, adventureSession, adventureSessionReady, data?.renderer]);
+
+  useEffect(() => {
+    if (!adventureSessionReady || !adventureProfileKey || data?.renderer !== 'finite-session' || adventureSession.status !== 'completed') return;
+    const attemptKey = `${adventureProfileKey}:${adventureSession.seed}`;
+    if (finalizedAdventureRef.current === attemptKey) return;
+    finalizedAdventureRef.current = attemptKey;
+    void pendingAdventureSaveRef.current.then(() => completion.finish()).then((accepted) => {
+      if (!accepted && finalizedAdventureRef.current === attemptKey) finalizedAdventureRef.current = null;
+    }).catch(() => {
+      if (finalizedAdventureRef.current === attemptKey) finalizedAdventureRef.current = null;
+    });
+  }, [adventureProfileKey, adventureSession.seed, adventureSession.status, adventureSessionReady, completion.finish, data?.renderer]);
+
+  useEffect(() => {
     if (completion.result) setAlreadyCompleted(true);
   }, [completion.result]);
 
   if (!data) return <SafeAreaView style={styles.center}><Text style={styles.title}>Aventura no encontrada</Text><KButton label="Volver" onPress={() => router.back()} /></SafeAreaView>;
 
   if (data.renderer === 'finite-session') {
+    if (!adventureSessionReady) {
+      return <SafeAreaView style={styles.center} edges={['top', 'left', 'right']}><ActivityIndicator size="large" color={colors.actionBlue} /></SafeAreaView>;
+    }
     return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
       <AdventureSessionView
         session={adventureSession}
         learning={data.learning ?? data.explanation}
         simulationNotice="Simulación educativa: esta práctica no cambia tu saldo."
+        awardedXp={completion.result?.awardedXp}
         onSessionChange={setAdventureSession}
         onExit={() => router.replace(childRoutes.learn)}
         onReinforcementRequested={reinforcementUsed ? undefined : () => {
           setReinforcementUsed(true);
-          setAdventureSession(createAdventureSession(nextAdventureSeed()));
+          setAdventureSession(createAdventureSession(nextAdventureSeed(), false));
         }}
       />
     </SafeAreaView>;

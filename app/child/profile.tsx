@@ -3,7 +3,6 @@ import { useFocusEffect } from 'expo-router';
 
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,6 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme/tokens';
+import { FocusResetScrollView } from '@/components/navigation/FocusResetScrollView';
 
 import {
   KivunoChildState,
@@ -99,7 +99,7 @@ export default function ProfileScreen() {
       style={styles.screen}
       edges={['top', 'left', 'right']}
     >
-      <ScrollView
+      <FocusResetScrollView
         contentContainerStyle={
           styles.content
         }
@@ -231,7 +231,7 @@ export default function ProfileScreen() {
             </Text>
           </View>
         </View>
-      </ScrollView>
+      </FocusResetScrollView>
     </SafeAreaView>
   );
 }

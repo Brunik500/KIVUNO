@@ -54,7 +54,7 @@ test('asociaciones existentes son válidas y coherentes con su etapa', () => {
 
 test('las asociaciones usan unidades exactas y conservan todos los IDs actuales', () => {
   const lessonIds = [
-    'explorer-money-basics', 'explorer-save-for-later', 'explorer-needs-and-wants',
+    'explorer-money-basics', 'explorer-save-for-later', 'explorer-needs-and-wants', 'explorer-buy-and-change',
     'strategist-budget-basics', 'strategist-wait-or-buy', 'strategist-plan-a-goal',
     'creator-costs-and-profit', 'creator-evaluate-opportunity', 'creator-plan-project',
   ];
@@ -67,6 +67,7 @@ test('las asociaciones usan unidades exactas y conservan todos los IDs actuales'
     'explorer-money-basics': 'E1-C02',
     'explorer-save-for-later': 'E1-C11',
     'explorer-needs-and-wants': 'E1-C07',
+    'explorer-buy-and-change': 'E1-C05',
     'strategist-budget-basics': 'E2-C04',
     'strategist-plan-a-goal': 'E2-C05',
     'creator-costs-and-profit': 'E3-C09',

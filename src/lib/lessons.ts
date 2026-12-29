@@ -18,6 +18,8 @@ export type Lesson = {
   choices: readonly LessonChoice[];
   explanation: string;
   curriculum?: CurriculumActivityMetadata;
+  renderer?: 'finite-session';
+  learning?: string;
 };
 
 export const lessonCatalog: readonly Lesson[] = [
@@ -47,6 +49,13 @@ export const lessonCatalog: readonly Lesson[] = [
       { label: 'Juguete y helado suelen ser deseos', consequence: 'Podemos disfrutarlos, pero normalmente pueden esperar.', explanation: 'Un deseo puede ser importante para ti, aunque no sea urgente.' },
       { label: 'Los útiles dependen de la situación', consequence: 'Pueden ser necesarios para estudiar o un extra si ya tienes suficientes.', explanation: 'Una misma cosa puede cambiar según lo que ya tienes y lo que necesitas hacer.' },
     ], explanation: 'Necesidad y deseo no siempre son etiquetas rígidas. La situación también cuenta.',
+  },
+  {
+    id: 'explorer-buy-and-change', level: 'explorador', renderer: 'finite-session', curriculum: { stage: 'Descubre', curriculumUnitId: 'E1-C05', skills: ['Calcular pago menos precio'] }, title: 'Comprar y recibir vuelto', subtitle: 'Practica el vuelto en cinco compras simuladas.', emoji: '🧾', xp: 0,
+    scene: 'Practica con cinco compras simuladas. Tu saldo personal no cambia.',
+    choices: [],
+    explanation: 'El vuelto se calcula restando el precio a la cantidad pagada.',
+    learning: 'Para calcular el vuelto, resta el precio a la cantidad pagada. Si pagas el valor exacto, el vuelto es cero.',
   },
   {
     id: 'strategist-budget-basics', level: 'estratega', curriculum: { stage: 'Administra', curriculumUnitId: 'E2-C04', skills: ['Planificar y ajustar recursos'] }, title: 'Organiza tus Kivunos', subtitle: 'Compara tres formas de distribuir 50 K.', emoji: '📊', xp: 15,

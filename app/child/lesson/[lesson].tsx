@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CompletionResultView } from '@/components/activity/CompletionResultView';
+import { AdventureSessionView } from '@/components/adventures/AdventureSessionView';
 import { KButton } from '@/components/ui/KButton';
 import { useActivityCompletion } from '@/hooks/useActivityCompletion';
 import { completeLesson } from '@/lib/progress';
@@ -10,12 +11,23 @@ import { colors, spacing } from '@/theme/tokens';
 import { lessonCatalog } from '@/lib/lessons';
 import { loadChildState } from '@/lib/storage';
 import { childRoutes } from '@/navigation/routes';
+import { createAdventureSession } from '@/lib/adventures/finite-session';
+
+let lastAdventureSeed = Date.now();
+
+function nextAdventureSeed() {
+  lastAdventureSeed += 1;
+  return lastAdventureSeed;
+}
 
 export default function LessonScreen() {
   const { lesson } = useLocalSearchParams<{ lesson: string }>();
   const data = lessonCatalog.find((item) => item.id === lesson);
   const [choice, setChoice] = useState<number | null>(null);
   const [alreadyCompleted, setAlreadyCompleted] = useState<boolean | null>(null);
+  const [adventureSession, setAdventureSession] = useState(() => createAdventureSession(nextAdventureSeed()));
+  const [reinforcementUsed, setReinforcementUsed] = useState(false);
+  const previousLesson = useRef(lesson);
   const completion = useActivityCompletion({
     activityKey: `lesson:${lesson ?? ''}`,
     complete: () => completeLesson(lesson),
@@ -23,6 +35,11 @@ export default function LessonScreen() {
   });
 
   useEffect(() => {
+    if (previousLesson.current !== lesson) {
+      previousLesson.current = lesson;
+      setAdventureSession(createAdventureSession(nextAdventureSeed()));
+      setReinforcementUsed(false);
+    }
     setChoice(null);
     setAlreadyCompleted(null);
     let active = true;
@@ -39,6 +56,22 @@ export default function LessonScreen() {
   }, [completion.result]);
 
   if (!data) return <SafeAreaView style={styles.center}><Text style={styles.title}>Aventura no encontrada</Text><KButton label="Volver" onPress={() => router.back()} /></SafeAreaView>;
+
+  if (data.renderer === 'finite-session') {
+    return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
+      <AdventureSessionView
+        session={adventureSession}
+        learning={data.learning ?? data.explanation}
+        simulationNotice="Simulación educativa: esta práctica no cambia tu saldo."
+        onSessionChange={setAdventureSession}
+        onExit={() => router.replace(childRoutes.learn)}
+        onReinforcementRequested={reinforcementUsed ? undefined : () => {
+          setReinforcementUsed(true);
+          setAdventureSession(createAdventureSession(nextAdventureSeed()));
+        }}
+      />
+    </SafeAreaView>;
+  }
 
   if (completion.result) return <CompletionResultView result={completion.result} emoji="⭐" reviewMessage="Los XP de esta aventura ya fueron obtenidos." backLabel="Volver a Aprender" onBack={() => router.replace(childRoutes.learn)} />;
 
